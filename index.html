@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Peta gunung Indonesia</title>
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.css" rel="stylesheet">
+<style>
+:root{--paper:#efe6cc;--panel:#f6efd9;--ink:#3f3020;--line:#8a6b45}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
+body{background:var(--paper);color:var(--ink);font:14px/1.5 'IBM Plex Mono',ui-monospace,monospace}
+#map{position:fixed;inset:0;width:100%;height:100%;background:var(--paper)}
+/* tekstur serat kertas */
+#grain{position:fixed;inset:0;pointer-events:none;z-index:1;opacity:.35;mix-blend-mode:multiply;
+ background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .42 0 0 0 0 .26 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");
+ box-shadow:inset 0 0 120px rgba(110,80,40,.55)}
+h1{position:fixed;z-index:2;margin:0;left:16px;right:16px;top:calc(8px + env(safe-area-inset-top,0px));font:400 clamp(38px,6.5vw,96px)/1 'IM Fell English SC',Georgia,serif;pointer-events:none;text-shadow:0 0 8px var(--paper),0 0 16px var(--paper)}
+.box{position:fixed;z-index:2;background:var(--panel);border:1px solid var(--line);box-shadow:inset 0 0 0 3px var(--panel),inset 0 0 0 4px var(--line),0 4px 16px rgba(63,48,32,.25);bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+#card{left:16px;width:min(320px,calc(100% - 100px));padding:16px}
+h2{font:400 32px/1.05 'IM Fell English SC',Georgia,serif;margin:0 0 4px}
+p{margin:0 0 8px}
+select,#zoom button{font:600 14px 'IBM Plex Mono',monospace;color:var(--panel);background:var(--ink);border:0;border-radius:2px;min-height:40px;cursor:pointer}
+select{width:100%;padding:0 8px}
+#zoom{right:16px;display:grid;gap:6px;padding:8px}
+#zoom button{width:40px}
+:focus-visible{outline:3px solid #a5522d}
+.peak{z-index:1;width:28px;height:28px;padding:0;border:0;background:none;cursor:pointer}
+.peak svg{display:block;width:100%;height:100%;fill:#3f3020;stroke:#f6efd9;stroke-width:2}
+.peak span{position:absolute;bottom:100%;left:50%;translate:-50% 0;white-space:nowrap;font:400 18px 'IM Fell English SC',Georgia,serif;color:var(--ink);text-shadow:0 0 3px var(--panel),0 0 3px var(--panel),0 0 6px var(--panel);opacity:0;pointer-events:none;transition:opacity .2s}
+.peak:hover span,.peak:focus-visible span,.peak.on span,.near .peak span{opacity:1}
+.peak.on svg{fill:#a5522d}
+.peak:hover,.peak.on{z-index:2}
+.isle{font:400 clamp(14px,2vw,26px) 'IM Fell English SC',Georgia,serif;letter-spacing:.15em;color:#6d5438;pointer-events:none;transition:opacity .3s}
+.near .isle{opacity:0}
+#status{position:fixed;z-index:2;left:50%;top:45%;translate:-50% -50%;background:var(--panel);border:1px solid var(--line);padding:12px 16px;width:max-content;max-width:calc(100% - 32px);text-align:center}
+#status[hidden]{display:none}
+.maplibregl-ctrl-attrib{font-size:10px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="map" aria-label="Peta relief Indonesia"></div>
+<div id="grain"></div>
+<h1>Gunung Indonesia</h1>
+<div id="status" role="status">Memuat peta…</div>
+<div class="box" id="card">
+  <div aria-live="polite"><h2 id="name">Pilih gunung</h2><p id="meta">Geser peta, perbesar, lalu klik satu titik.</p></div>
+  <select id="pick" aria-label="Daftar gunung"><option value="">Daftar gunung</option></select>
+</div>
+<div class="box" id="zoom"><button id="in" aria-label="Perbesar">+</button><button id="out" aria-label="Perkecil">−</button><button id="reset" aria-label="Tampilkan seluruh Indonesia">⤢</button></div>
+<script src="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/maplibre-contour@0.1.0/dist/index.min.js"></script>
+<script>
+const data=[['Seulawah Agam','Aceh',1810,95.66,5.45],['Kerinci','Jambi',3805,101.26,-1.70],['Dempo','Sumatera Selatan',3173,103.13,-4.02],['Gede','Jawa Barat',2958,106.98,-6.79],['Ciremai','Jawa Barat',3078,108.40,-6.89],['Slamet','Jawa Tengah',3428,109.21,-7.24],['Merbabu','Jawa Tengah',3145,110.44,-7.45],['Lawu','Jawa Tengah dan Jawa Timur',3265,111.19,-7.63],['Semeru','Jawa Timur',3676,112.92,-8.11],['Agung','Bali',3031,115.51,-8.34],['Rinjani','Nusa Tenggara Barat',3726,116.47,-8.41],['Tambora','Nusa Tenggara Barat',2850,117.99,-8.25],['Bukit Raya','Kalimantan',2278,112.69,-0.66],['Latimojong','Sulawesi Selatan',3478,120.02,-3.38],['Binaiya','Maluku',3027,129.48,-3.17],['Carstensz Pyramid','Papua Tengah',4884,137.16,-4.08],['Trikora','Papua Pegunungan',4750,138.68,-4.26]];
+const $=id=>document.getElementById(id),pick=$('pick'),status=$('status');
+const info=i=>{const [n,prov,h]=data[i];$('name').textContent=n;$('meta').textContent=`${prov}, sekitar ${h.toLocaleString('id-ID')} mdpl`;pick.value=i};
+data.forEach((d,i)=>pick.add(new Option(d[0],i)));
+pick.onchange=()=>{if(pick.value!=='')choose(+pick.value)};
+let choose=info;
+
+function start(){
+  if(!window.maplibregl||!window.mlcontour){status.textContent='Peta gagal dimuat. Periksa koneksi internet, lalu muat ulang.';return}
+  const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const dem=new mlcontour.DemSource({url:'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png',encoding:'terrarium',maxzoom:12,worker:true});
+  dem.setupMaplibre(maplibregl);
+  const land=['>',['get','ele'],0];
+  const map=new maplibregl.Map({
+    container:'map',center:[118,-2.5],zoom:4,minZoom:2.5,maxZoom:13,
+    dragRotate:false,pitchWithRotate:false,attributionControl:false,
+    style:{version:8,glyphs:'https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf',
+      sources:{
+        dem:{type:'raster-dem',encoding:'terrarium',tiles:[dem.sharedDemProtocolUrl],tileSize:256,maxzoom:12,attribution:'Elevasi: Terrain Tiles (Mapzen, AWS Open Data)'},
+        contours:{type:'vector',maxzoom:14,tiles:[dem.contourProtocolUrl({thresholds:{4:[1000,3000],7:[500,2000],9:[250,1000],11:[100,500],13:[50,250]},elevationKey:'ele',levelKey:'level',contourLayer:'contours'})]}
+      },
+      layers:[
+        {id:'bg',type:'background',paint:{'background-color':'#efe6cc'}},
+        {id:'tint',type:'color-relief',source:'dem',paint:{'color-relief-color':['interpolate',['linear'],['elevation'],
+          -7000,'#93aca6',-200,'#a9c1b7',-1,'#bfd0c2',1,'#e8dfbd',300,'#e6d8ac',1000,'#d8c292',2000,'#c5a473',3000,'#ad885b',5000,'#f3ecdc']}},
+        {id:'shade',type:'hillshade',source:'dem',paint:{'hillshade-shadow-color':'#5a3f24','hillshade-highlight-color':'#fff8e4','hillshade-accent-color':'#7a5a36','hillshade-illumination-direction':315,'hillshade-exaggeration':.65}},
+        {id:'contour',type:'line',source:'contours','source-layer':'contours',filter:land,paint:{'line-color':'#8a6334','line-opacity':['interpolate',['linear'],['zoom'],4,.3,9,.65],'line-width':['match',['get','level'],1,1.3,.55]}},
+        {id:'contour-text',type:'symbol',source:'contours','source-layer':'contours',minzoom:10,filter:['all',land,['==',['get','level'],1]],
+          layout:{'symbol-placement':'line','text-field':['concat',['to-string',['get','ele']],' m'],'text-font':['Noto Sans Regular'],'text-size':10},
+          paint:{'text-color':'#5a3f24','text-halo-color':'#efe6cc','text-halo-width':1.5}}
+      ]}
+  });
+  map.touchZoomRotate.disableRotation();
+  map.keyboard.disableRotation();
+  map.addControl(new maplibregl.AttributionControl({compact:true}),'top-right');
+
+  for(const [n,lon,lat] of [['Sumatra',101.6,.2],['Kalimantan',114,.6],['Jawa',110,-6.4],['Sulawesi',121,-1.6],['Papua',137,-3]]){
+    const e=document.createElement('div');e.className='isle';e.textContent=n;
+    new maplibregl.Marker({element:e}).setLngLat([lon,lat]).addTo(map);
+  }
+  const peaks=data.map(([n,,,lon,lat],i)=>{
+    const b=document.createElement('button');b.className='peak';b.type='button';
+    b.innerHTML='<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 5 25 23H3Z"/></svg><span></span>';
+    b.querySelector('span').textContent=n;
+    b.onclick=e=>{e.stopPropagation();choose(i)};
+    new maplibregl.Marker({element:b}).setLngLat([lon,lat]).addTo(map);
+    b.setAttribute('aria-label',n);
+    return b;
+  });
+
+  let run=0; // membatalkan tur pembuka begitu pengunjung berinteraksi
+  const stop=()=>{run++;map.stop()};
+  const overview=duration=>map.fitBounds([[95,-11],[141,6]],{padding:{top:document.querySelector('h1').offsetHeight+16,bottom:innerHeight>600?170:20,left:20,right:20},duration:calm?0:duration});
+  choose=i=>{run++;info(i);peaks.forEach((p,j)=>p.classList.toggle('on',i===j));
+    map.flyTo({center:[data[i][3],data[i][4]],zoom:Math.max(map.getZoom(),10.5),duration:calm?0:1800,offset:[0,innerHeight>600?-60:0]})};
+  $('in').onclick=()=>{run++;map.zoomIn()};
+  $('out').onclick=()=>{run++;map.zoomOut()};
+  $('reset').onclick=()=>{run++;overview(900)};
+  for(const t of ['pointerdown','wheel','keydown'])map.getCanvasContainer().addEventListener(t,stop,{passive:true});
+  const near=()=>map.getContainer().classList.toggle('near',map.getZoom()>=7);
+  map.on('zoom',near);
+
+  function intro(){
+    if(calm){overview(0);return}
+    const id=++run;
+    map.jumpTo({center:[97,3],zoom:6.2});
+    const legs=[()=>map.easeTo({center:[110,-7],zoom:6.2,duration:2200}),()=>map.easeTo({center:[134,-4],zoom:5.6,duration:2200}),()=>overview(1400)];
+    const next=()=>{if(id!==run||!legs.length)return;map.once('moveend',next);legs.shift()()};
+    next();
+  }
+  overview(0);
+  let ready=false;
+  map.once('load',()=>{ready=true;status.hidden=true;if(!run&&pick.value==='')intro()});
+  map.on('error',e=>{console.error(e.error);if(!ready){status.hidden=false;status.textContent='Data peta lambat atau gagal dimuat. Periksa koneksi internet.'}});
+}
+start();
+</script>
+</body>
+</html>
