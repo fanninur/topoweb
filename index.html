@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Peta gunung Indonesia</title>
-<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
 <link href="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.css" rel="stylesheet">
 <style>
 :root{--paper:#efe6cc;--panel:#f6efd9;--ink:#3f3020;--line:#8a6b45}
@@ -16,10 +16,10 @@ body{background:var(--paper);color:var(--ink);font:14px/1.5 'IBM Plex Mono',ui-m
 #grain{position:fixed;inset:0;pointer-events:none;z-index:1;opacity:.35;mix-blend-mode:multiply;
  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .42 0 0 0 0 .26 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");
  box-shadow:inset 0 0 120px rgba(110,80,40,.55)}
-h1{position:fixed;z-index:2;margin:0;left:16px;right:16px;top:calc(8px + env(safe-area-inset-top,0px));font:400 clamp(38px,6.5vw,96px)/1 'IM Fell English SC',Georgia,serif;pointer-events:none;text-shadow:0 0 8px var(--paper),0 0 16px var(--paper)}
+h1{position:fixed;z-index:2;margin:0;left:16px;right:16px;top:calc(8px + env(safe-area-inset-top,0px));font:800 clamp(44px,8vw,128px)/.9 'Big Shoulders Display',Impact,sans-serif;text-transform:uppercase;pointer-events:none;text-shadow:0 0 8px var(--paper),0 0 16px var(--paper)}
 .box{position:fixed;z-index:2;background:var(--panel);border:1px solid var(--line);box-shadow:inset 0 0 0 3px var(--panel),inset 0 0 0 4px var(--line),0 4px 16px rgba(63,48,32,.25);bottom:calc(16px + env(safe-area-inset-bottom,0px))}
 #card{left:16px;width:min(320px,calc(100% - 100px));padding:16px}
-h2{font:400 32px/1.05 'IM Fell English SC',Georgia,serif;margin:0 0 4px}
+h2{font:800 34px/1 'Big Shoulders Display',Impact,sans-serif;text-transform:uppercase;margin:0 0 4px}
 p{margin:0 0 8px}
 select,#zoom button{font:600 14px 'IBM Plex Mono',monospace;color:var(--panel);background:var(--ink);border:0;border-radius:2px;min-height:40px;cursor:pointer}
 select{width:100%;padding:0 8px}
@@ -28,11 +28,11 @@ select{width:100%;padding:0 8px}
 :focus-visible{outline:3px solid #a5522d}
 .peak{z-index:1;width:28px;height:28px;padding:0;border:0;background:none;cursor:pointer}
 .peak svg{display:block;width:100%;height:100%;fill:#3f3020;stroke:#f6efd9;stroke-width:2}
-.peak span{position:absolute;bottom:100%;left:50%;translate:-50% 0;white-space:nowrap;font:400 18px 'IM Fell English SC',Georgia,serif;color:var(--ink);text-shadow:0 0 3px var(--panel),0 0 3px var(--panel),0 0 6px var(--panel);opacity:0;pointer-events:none;transition:opacity .2s}
+.peak span{position:absolute;bottom:100%;left:50%;translate:-50% 0;white-space:nowrap;font:600 13px 'IBM Plex Mono',ui-monospace,monospace;color:var(--ink);text-shadow:0 0 3px var(--panel),0 0 3px var(--panel),0 0 6px var(--panel);opacity:0;pointer-events:none;transition:opacity .2s}
 .peak:hover span,.peak:focus-visible span,.peak.on span,.near .peak span{opacity:1}
 .peak.on svg{fill:#a5522d}
 .peak:hover,.peak.on{z-index:2}
-.isle{font:400 clamp(14px,2vw,26px) 'IM Fell English SC',Georgia,serif;letter-spacing:.15em;color:#6d5438;pointer-events:none;transition:opacity .3s}
+.isle{font:800 clamp(14px,2.4vw,34px) 'Big Shoulders Display',Impact,sans-serif;text-transform:uppercase;color:#6d5438;pointer-events:none;transition:opacity .3s}
 .near .isle{opacity:0}
 #status{position:fixed;z-index:2;left:50%;top:45%;translate:-50% -50%;background:var(--panel);border:1px solid var(--line);padding:12px 16px;width:max-content;max-width:calc(100% - 32px);text-align:center}
 #status[hidden]{display:none}
